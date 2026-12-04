@@ -14,6 +14,7 @@ import { useIsAdmin } from "@/stores/session-store";
 import { useDebounced } from "@/hooks/use-debounced";
 import type { Call } from "@/types/domain";
 import { Badge, StatusBadge } from "@/components/ui/badge";
+import { BillingBadge } from "@/components/ui/billing-badge";
 import { CALL_DIRECTIONS, CALL_STAGES } from "@/types/domain";
 import { AIScore } from "@/components/ui/ai-score";
 import { Card } from "@/components/ui/card";
@@ -37,7 +38,7 @@ function endOfDayISO(date: Date) {
 export function CallsPage() {
   const router = useRouter();
   const t = useT();
-  const { formatDate, formatDuration } = useFormatters();
+  const { formatDate, formatDuration, formatMoney } = useFormatters();
   const labels = useLabels();
   const isAdmin = useIsAdmin();
   const [query, setQuery] = useState("");
@@ -74,7 +75,10 @@ export function CallsPage() {
               { header: t("calls.clientPhone"), cell: (row) => (
                 <span className="flex items-center gap-2">
                   {row.has_audio ? <AudioLines className="h-4 w-4 shrink-0 text-primary" aria-label={t("player.hasRecording")} /> : null}
-                  {row.client_phone ?? t("common.unknown")}
+                  <span className="min-w-0">
+                    <span className="block">{row.client_phone || t("common.unknown")}</span>
+                    {row.file_name ? <span className="block max-w-48 truncate text-xs text-muted-foreground" title={row.file_name}>{row.file_name}</span> : null}
+                  </span>
                 </span>
               ) },
               ...(isAdmin ? [{ header: t("calls.operator"), cell: (row: Call) => labels.person(row.operator, row.operator_detail) }] : []),
@@ -82,6 +86,12 @@ export function CallsPage() {
               { header: t("calls.started"), cell: (row) => formatDate(row.started_at) },
               { header: t("calls.duration"), cell: (row) => formatDuration(row.duration) },
               { header: t("calls.stage"), cell: (row) => <StatusBadge value={row.stage} label={(CALL_STAGES as readonly string[]).includes(row.stage ?? "") ? t(`calls.stages.${row.stage}`) : undefined} title={row.stage === "failed" ? row.error ?? undefined : undefined} /> },
+              { header: t("calls.billing"), cell: (row: Call) => (
+                <span className="flex flex-col items-start gap-0.5">
+                  <BillingBadge status={row.billing_status} />
+                  {row.cost ? <span className="text-xs tabular-nums text-muted-foreground">{formatMoney(row.cost)}</span> : null}
+                </span>
+              ) },
               { header: t("calls.aiScore"), cell: (row: Call) => {
                 const score = analyses.data.find((analysis) => objectId(analysis.call) === row.id)?.overall_score;
                 return score === null || score === undefined ? <span className="text-xs text-muted-foreground">{t("common.notAnalyzed")}</span> : <AIScore score={score} size="sm" />;

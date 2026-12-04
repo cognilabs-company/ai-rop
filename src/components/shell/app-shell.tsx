@@ -4,23 +4,34 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { MouseEvent, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
-import { LogOut, Menu, Moon, RefreshCw, ShieldAlert, Sun, X } from "lucide-react";
+import { AlertTriangle, LogOut, Menu, Moon, RefreshCw, ShieldAlert, Sun, Wallet, X } from "lucide-react";
 import { useT } from "@/i18n/use-t";
 import { useAuthStore } from "@/stores/auth-store";
 import { useSessionStore } from "@/stores/session-store";
 import { palettes, useAppearanceStore } from "@/stores/appearance-store";
 import { useUiStore } from "@/stores/ui-store";
+import { useBillingStore } from "@/stores/billing-store";
+import { useFormatters } from "@/i18n/use-formatters";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import { navGroups } from "./nav";
+
+/** Routes that render without the shell and without a session. */
+const PUBLIC_ROUTES = ["/login", "/register"];
 
 function Sidebar({ mobile = false }: { mobile?: boolean }) {
   const pathname = usePathname();
   const { setMobileNavOpen } = useUiStore();
   const t = useT();
   const user = useSessionStore((state) => state.user);
-  const operator = user?.role === "operator";
+  const unread = useBillingStore((state) => state.unread);
+  const role = user?.role ?? null;
+  const operator = role === "operator";
+  // Gated items wait for the role: showing then hiding them is worse than a beat late.
+  const groups = navGroups
+    .map((group) => ({ ...group, items: group.items.filter((item) => !item.roles || (role !== null && (item.roles as string[]).includes(role))) }))
+    .filter((group) => group.items.length > 0);
   return (
     <aside className={`${mobile ? "flex w-full" : "fixed inset-y-0 left-0 z-40 hidden w-68 border-r border-border bg-sidebar lg:flex"} shrink-0 flex-col`}>
       <div className="flex h-16 items-center gap-3 border-b border-border px-5">
@@ -31,7 +42,7 @@ function Sidebar({ mobile = false }: { mobile?: boolean }) {
         </div>
       </div>
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5 [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent]">
-        {navGroups.map((group) => (
+        {groups.map((group) => (
           <div key={group.labelKey}>
             <p className="mb-2 px-2 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">{t(group.labelKey)}</p>
             <div className="space-y-1">
@@ -48,7 +59,12 @@ function Sidebar({ mobile = false }: { mobile?: boolean }) {
                     }`}
                   >
                     <Icon className="h-4 w-4" />
-                    {t(item.labelKey)}
+                    <span className="flex-1">{t(item.labelKey)}</span>
+                    {item.badge === "support" && unread > 0 ? (
+                      <span className="min-w-5 rounded-full bg-red-600 px-1.5 text-center text-[11px] font-semibold leading-5 text-white" aria-label={`${unread}`}>
+                        {unread > 99 ? "99+" : unread}
+                      </span>
+                    ) : null}
                   </Link>
                 );
               })}
@@ -63,7 +79,7 @@ function Sidebar({ mobile = false }: { mobile?: boolean }) {
           </span>
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-foreground">{user.name || user.username}</p>
-            <p className="text-xs text-muted-foreground">{t(operator ? "roles.operator" : "roles.admin")}</p>
+            <p className="text-xs text-muted-foreground">{t(operator ? "roles.operator" : role === "superadmin" ? "roles.superadmin" : "roles.admin")}</p>
           </div>
         </div>
       ) : null}
@@ -105,6 +121,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, load: loadUser, clear: clearUser } = useSessionStore();
   const { theme, radius, colorPalette, backgroundPalette, surfacePalette, sidebarPalette, motion, setTheme } = useAppearanceStore();
   const { mobileNavOpen, setMobileNavOpen } = useUiStore();
+  const { wallet, loadWallet, loadUnread, clear: clearBilling } = useBillingStore();
+  const { formatMoney } = useFormatters();
+  const isPublic = PUBLIC_ROUTES.includes(pathname);
   const [mounted, setMounted] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [loadingLine, setLoadingLine] = useState(false);
@@ -136,7 +155,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [backgroundPalette, colorPalette, motion, radius, sidebarPalette, surfacePalette, theme]);
 
   useEffect(() => {
-    if (!mounted || pathname === "/login" || accessToken) return;
+    if (!mounted || isPublic || accessToken) return;
     if (refreshToken) {
       void refresh().then((token) => {
         if (!token) router.replace("/login");
@@ -144,7 +163,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       return;
     }
     router.replace("/login");
-  }, [accessToken, mounted, pathname, refresh, refreshToken, router]);
+  }, [accessToken, isPublic, mounted, refresh, refreshToken, router]);
 
   // Who is signed in, and with which role — read once per session.
   useEffect(() => {
@@ -152,15 +171,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     void loadUser();
   }, [accessToken, loadUser, mounted, user]);
 
+  // Balance pill + awaiting banner. Superadmins have no company wallet.
+  // Re-read on navigation too, so a page that spends money shows it promptly.
+  const role = user?.role;
   useEffect(() => {
-    if (!mounted || pathname === "/login") return;
+    if (!mounted || isPublic || !accessToken || !role || role === "superadmin") return;
+    const frame = requestAnimationFrame(() => void loadWallet());
+    const timer = window.setInterval(() => void loadWallet(), 60_000);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearInterval(timer);
+    };
+  }, [accessToken, isPublic, loadWallet, mounted, pathname, role]);
+
+  // Support badge: admins and superadmins only (operators get a 403).
+  useEffect(() => {
+    if (!mounted || isPublic || !accessToken || !role || role === "operator") return;
+    const frame = requestAnimationFrame(() => void loadUnread());
+    const timer = window.setInterval(() => void loadUnread(), 30_000);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearInterval(timer);
+    };
+  }, [accessToken, isPublic, loadUnread, mounted, role]);
+
+  useEffect(() => {
+    if (!mounted || isPublic) return;
     const frame = window.requestAnimationFrame(() => setLoadingLine(true));
     const timer = window.setTimeout(() => setLoadingLine(false), motion === "reduced" ? 120 : 520);
     return () => {
       window.cancelAnimationFrame(frame);
       window.clearTimeout(timer);
     };
-  }, [mounted, motion, pathname]);
+  }, [isPublic, mounted, motion, pathname]);
 
   function cycleTheme(event: MouseEvent<HTMLButtonElement>) {
     const next = theme === "dark" ? "light" : "dark";
@@ -190,13 +233,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   function confirmLogout() {
     clearUser();
+    clearBilling();
     logout();
     setLogoutOpen(false);
     router.replace("/login");
   }
 
   if (!mounted) return null;
-  if (pathname === "/login") return <>{children}</>;
+  if (isPublic) return <>{children}</>;
 
   // No company means every endpoint answers 403 — show one clear reason rather
   // than a shell full of broken panels.
@@ -243,6 +287,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
           <div className="flex items-center gap-2">
+            {wallet && role !== "superadmin" ? (
+              <Link
+                href="/billing"
+                className={`hidden h-10 items-center gap-2 rounded-md border px-3 text-sm font-semibold tabular-nums transition duration-[var(--motion-fast)] hover:bg-muted sm:inline-flex ${
+                  wallet.awaiting_payment.calls > 0 ? "border-amber-300 text-amber-700 dark:border-amber-500/40 dark:text-amber-300" : "border-border text-foreground"
+                }`}
+                title={t("billing.balance")}
+              >
+                <Wallet className="h-4 w-4 text-muted-foreground" />
+                {formatMoney(wallet.balance)}
+              </Link>
+            ) : null}
             <LanguageSwitcher compact />
             <Button icon={<RefreshCw className="h-4 w-4" />} onClick={() => router.refresh()}>
               {t("common.refresh")}
@@ -257,6 +313,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Button>
           </div>
         </header>
+        {wallet && role !== "superadmin" && wallet.awaiting_payment.calls > 0 ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200 md:px-6 lg:px-8" role="status">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span className="flex-1">{t("billing.awaitingBanner", { count: wallet.awaiting_payment.calls })}</span>
+            {role === "admin" ? (
+              <Link href="/support" className="font-semibold underline-offset-4 hover:underline">
+                {t("billing.contactSupport")}
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
         <main key={pathname} className="main-route-transition flex-1 px-4 py-6 md:px-6 lg:px-8">{children}</main>
       </div>
       <ToastViewport />

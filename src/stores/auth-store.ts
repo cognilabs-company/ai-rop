@@ -14,6 +14,8 @@ type AuthState = {
   forbidden: string | null;
   login: (username: string, password: string) => Promise<void>;
   refresh: () => Promise<string | null>;
+  /** Signs in with a pair obtained elsewhere (self sign-up returns one). */
+  setTokens: (tokens: { access: string; refresh: string }) => void;
   logout: () => void;
 };
 
@@ -53,6 +55,7 @@ export const useAuthStore = create<AuthState>()(
           return null;
         }
       },
+      setTokens: (tokens) => set({ accessToken: tokens.access, refreshToken: tokens.refresh, status: "authenticated", error: null, forbidden: null }),
       logout: () => set({ accessToken: null, refreshToken: null, status: "idle", error: null, forbidden: null }),
     }),
     {

@@ -148,3 +148,20 @@ export function parseISODate(value?: string | null) {
 export function isSameDay(a?: Date | null, b?: Date | null) {
   return !!a && !!b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
+
+/** Groups thousands with a space: 48400 -> "48 400", -5000 -> "−5 000". */
+export function formatAmount(value?: number | string | null) {
+  const parsed = finiteNumber(value);
+  if (parsed === null) return "—";
+  const rounded = Math.round(parsed);
+  const digits = Math.abs(rounded).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+  return rounded < 0 ? `\u2212${digits}` : digits;
+}
+
+export function formatBytes(bytes?: number | null) {
+  if (!bytes || bytes <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB"];
+  const exponent = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+  const value = bytes / 1024 ** exponent;
+  return `${value >= 10 || exponent === 0 ? Math.round(value) : value.toFixed(1)} ${units[exponent]}`;
+}

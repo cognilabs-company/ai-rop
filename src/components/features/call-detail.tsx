@@ -15,6 +15,7 @@ import { useCustomFields } from "@/components/ui/custom-fields";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { CALL_DIRECTIONS, CALL_STAGES, SKIP_REASONS, type Analysis, type Call, type Transcript, type TranscriptSegment } from "@/types/domain";
 import { Badge, ScoreBadge, StatusBadge } from "@/components/ui/badge";
+import { BillingBadge } from "@/components/ui/billing-badge";
 import { AIScore, aiScoreLabel } from "@/components/ui/ai-score";
 import { activeSegmentIndex, AudioPlayer, useTranscriptAudio, type TranscriptAudio } from "@/components/ui/audio-player";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -188,7 +189,7 @@ function TranscriptPanel({
 
 export function CallDetail({ id }: { id: string }) {
   const t = useT();
-  const { formatDate, formatDuration } = useFormatters();
+  const { formatDate, formatDuration, formatMoney } = useFormatters();
   const labels = useLabels();
   const callItem = useApiItem(callsApi.get, id, demoCalls.find((item) => String(item.id) === id));
   // Private recording, fetched with the token; drives the transcript below.
@@ -228,6 +229,7 @@ export function CallDetail({ id }: { id: string }) {
         <div className="flex items-center gap-2">
           <StatusBadge value={call.stage} label={(CALL_STAGES as readonly string[]).includes(call.stage ?? "") ? t(`calls.stages.${call.stage}`) : undefined} title={call.stage === "failed" ? call.error ?? undefined : undefined} />
           <Badge tone={call.direction && call.direction !== "unknown" ? "ai" : "neutral"}>{directionLabel}</Badge>
+          <BillingBadge status={call.billing_status} />
         </div>
       </div>
       {audio.available || audio.error ? (
@@ -241,6 +243,11 @@ export function CallDetail({ id }: { id: string }) {
             <p className="text-xs font-medium uppercase tracking-[0.16em] text-indigo-500">{t("callDetail.review")}</p>
             <h1 className="mt-2 text-2xl font-semibold tracking-normal text-foreground">{t("dashboard.callNumber", { id: call.id })}</h1>
             <p className="mt-1 text-sm text-muted-foreground">{call.client_phone ?? t("callDetail.unknownPhone")} · {labels.person(call.operator, call.operator_detail)}</p>
+            {call.file_name ? (
+              <p className="mt-1 truncate text-xs text-muted-foreground" title={call.file_name}>
+                {t("calls.file")}: {call.upload_batch ? <Link href={`/uploads/${call.upload_batch}`} className="text-primary hover:underline">{call.file_name}</Link> : call.file_name}
+              </p>
+            ) : null}
           </div>
           <div className="flex flex-wrap gap-2">
             <CallMeta icon={<Phone className="h-4 w-4" />} label={t("callDetail.client")} value={call.client_phone ?? t("common.notRecorded")} />
@@ -259,7 +266,9 @@ export function CallDetail({ id }: { id: string }) {
               <div className="flex justify-between gap-4 border-t border-border pt-3"><span className="text-muted-foreground">{t("callDetail.direction")}</span><Badge tone={call.direction && call.direction !== "unknown" ? "ai" : "neutral"}>{directionLabel}</Badge></div>
               <div className="flex justify-between gap-4 border-t border-border pt-3"><span className="text-muted-foreground">{t("callDetail.stage")}</span><StatusBadge value={call.stage} label={(CALL_STAGES as readonly string[]).includes(call.stage ?? "") ? t(`calls.stages.${call.stage}`) : undefined} /></div>
               {call.stage === "failed" && call.error ? <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">{call.error}</div> : null}
-              <div className="flex justify-between gap-4 border-t border-border pt-3"><span className="text-muted-foreground">{t("callDetail.provider")}</span><span className="font-medium">{call.provider ?? t("common.notRecorded")}</span></div>
+              <div className="flex justify-between gap-4 border-t border-border pt-3"><span className="text-muted-foreground">{t("callDetail.provider")}</span><span className="font-medium">{call.upload_batch ? t("calls.uploaded") : call.provider ?? t("common.notRecorded")}</span></div>
+              {call.billing_status ? <div className="flex items-center justify-between gap-4 border-t border-border pt-3"><span className="text-muted-foreground">{t("calls.billing")}</span><BillingBadge status={call.billing_status} /></div> : null}
+              {call.billing_status && call.billing_status !== "free" && call.billing_status !== "cancelled" ? <div className="flex justify-between gap-4 border-t border-border pt-3"><span className="text-muted-foreground">{t("calls.cost")}</span><span className="text-right font-medium tabular-nums">{formatMoney(call.cost ?? 0)}{call.billed_seconds ? <span className="ml-1 text-xs font-normal text-muted-foreground">· {formatDuration(call.billed_seconds)}</span> : null}</span></div> : null}
               <div className="flex justify-between gap-4 border-t border-border pt-3"><span className="text-muted-foreground">{t("callDetail.reviewTime")}</span><span className="text-right font-medium">{formatDate(analysis?.created_at)}</span></div>
               </div>
             </CardContent>

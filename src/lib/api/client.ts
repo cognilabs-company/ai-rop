@@ -1,9 +1,11 @@
 import type {
   Analysis,
   ApiList,
+  BillingReport,
   Call,
   Client,
   Company,
+  CompanyBalance,
   FieldDefinition,
   ID,
   Lead,
@@ -12,8 +14,15 @@ import type {
   OperatorStatsDetail,
   OperatorStatsList,
   StatsOverview,
+  SupportMessage,
+  SupportMessagePage,
+  SupportThread,
+  Transaction,
   Transcript,
+  UploadBatch,
+  UploadFile,
   User,
+  Wallet,
 } from "@/types/domain";
 import { authBridge } from "./auth-bridge";
 
@@ -130,14 +139,16 @@ function refreshOnce() {
 
 async function send(path: string, options: RequestOptions, token: string | null) {
   const headers = new Headers(options.headers);
-  if (!headers.has("Content-Type") && options.body !== undefined) headers.set("Content-Type", "application/json");
+  // FormData sets its own multipart boundary; JSON is everything else.
+  const multipart = typeof FormData !== "undefined" && options.body instanceof FormData;
+  if (!headers.has("Content-Type") && options.body !== undefined && !multipart) headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
   else headers.delete("Authorization");
 
   return fetch(urlFor(path, options.query), {
     ...options,
     headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body: options.body === undefined ? undefined : multipart ? (options.body as FormData) : JSON.stringify(options.body),
   });
 }
 
@@ -191,6 +202,98 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   return (await response.json()) as T;
 }
 
+/**
+ * Fetches a private file (CSV export, chat attachment) with the bearer token,
+ * refreshing once on a 401 like apiRequest does. Absolute backend URLs are
+ * reduced to their `/api/...` path so they still go through the proxy.
+ */
+export async function apiBlob(path: string, query?: RequestOptions["query"]): Promise<{ blob: Blob; fileName: string | null }> {
+  const relative = path.startsWith("http") ? path.slice(path.indexOf("/api/")) : path;
+  let response: Response;
+  try {
+    response = await send(relative, { query }, authBridge.getAccessToken());
+    if (response.status === 401) {
+      const refreshed = await refreshOnce();
+      if (!refreshed) {
+        authBridge.onUnauthorized();
+        throw await toApiError(response);
+      }
+      response = await send(relative, { query }, refreshed);
+    }
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(0, error instanceof Error ? error.message : "Network error", friendlyApiMessage(0));
+  }
+  if (!response.ok) throw await toApiError(response);
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const match = /filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i.exec(disposition);
+  const fileName = match ? decodeURIComponent(match[1] ?? match[2]) : null;
+  return { blob: await response.blob(), fileName };
+}
+
+/** Saves a blob through a temporary link. */
+export function saveBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Multipart POST with upload progress. fetch() cannot report request progress,
+ * so this one goes through XMLHttpRequest. A 401 refreshes the token and
+ * re-sends once.
+ */
+export function uploadWithProgress<T>(path: string, form: FormData, onProgress: (fraction: number) => void, signal?: AbortSignal): Promise<T> {
+  const attempt = (token: string | null) =>
+    new Promise<{ status: number; text: string }>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", urlFor(path));
+      if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) onProgress(event.loaded / event.total);
+      };
+      xhr.onload = () => resolve({ status: xhr.status, text: xhr.responseText });
+      xhr.onerror = () => reject(new ApiError(0, "Network error", friendlyApiMessage(0)));
+      xhr.onabort = () => reject(new ApiError(0, "aborted", "aborted"));
+      signal?.addEventListener("abort", () => xhr.abort(), { once: true });
+      xhr.send(form);
+    });
+
+  const toError = (status: number, text: string) => {
+    let body: unknown = null;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = null;
+    }
+    const parsed = parseErrorBody(body);
+    const message = parsed.message ?? friendlyApiMessage(status);
+    // These carry a user-facing reason (402: too many files awaiting payment).
+    const friendly = [400, 402, 403, 413, 429].includes(status) && parsed.message ? message : friendlyApiMessage(status);
+    return new ApiError(status, message, friendly, parsed.fieldErrors);
+  };
+
+  return (async () => {
+    let result = await attempt(authBridge.getAccessToken());
+    if (result.status === 401) {
+      const refreshed = await refreshOnce();
+      if (!refreshed) {
+        authBridge.onUnauthorized();
+        throw toError(401, result.text);
+      }
+      onProgress(0);
+      result = await attempt(refreshed);
+    }
+    if (result.status < 200 || result.status >= 300) throw toError(result.status, result.text);
+    return (result.text ? JSON.parse(result.text) : undefined) as T;
+  })();
+}
+
 function toNumber(value: unknown): number | null {
   if (value === null || value === undefined || value === "") return null;
   const parsed = Number(value);
@@ -239,6 +342,17 @@ export const authApi = {
   login: (credentials: Credentials) => apiRequest<TokenPair>("/api/auth/token/", { method: "POST", body: credentials, skipAuth: true }),
   // Refresh tokens rotate: the response carries a new refresh token too.
   refresh: (refresh: string) => apiRequest<TokenPair>("/api/auth/token/refresh/", { method: "POST", body: { refresh }, skipAuth: true }),
+  /** Self sign-up: creates the company, makes the caller its admin, and signs them in. */
+  register: (data: RegisterPayload) => apiRequest<TokenPair & { user: User }>("/api/auth/register/", { method: "POST", body: data, skipAuth: true }),
+};
+
+export type RegisterPayload = {
+  company_name: string;
+  first_name: string;
+  last_name: string;
+  phone: string;
+  email: string;
+  password: string;
 };
 
 type ListQuery = RequestOptions["query"];
@@ -300,3 +414,49 @@ export const leadsApi = writeResource<Lead>("leads");
 export const leadStatusesApi = writeResource<LeadStatus>("lead-statuses");
 /** DELETE on a field definition is a soft delete: it flips `is_active` to false. */
 export const fieldDefinitionsApi = writeResource<FieldDefinition>("field-definitions");
+
+type Query = RequestOptions["query"];
+
+/** Top-ups and adjustments answer with the ledger row and the company's new wallet. */
+export type MoneyResult = { transaction: Transaction; wallet: Wallet };
+
+/**
+ * Prepaid balance. Wallet is readable by every company member; transactions and
+ * the report are admin-only; companies, top-ups and adjustments are superadmin.
+ */
+export const billingApi = {
+  wallet: (query?: Query) => apiRequest<Wallet>("/api/billing/wallet/", { query, quiet403: true }),
+  transactions: (_token?: string | null, query?: Query) => apiRequest<ApiList<Transaction>>("/api/billing/transactions/", { query, quiet403: true }),
+  report: (query?: Query) => apiRequest<BillingReport>("/api/billing/report/", { query, quiet403: true }),
+  companies: (_token?: string | null, query?: Query) => apiRequest<ApiList<CompanyBalance>>("/api/billing/companies/", { query, quiet403: true }),
+  topup: (data: { company: ID; amount: number; note?: string }) => apiRequest<MoneyResult>("/api/billing/topups/", { method: "POST", body: data }),
+  adjust: (data: { company: ID; amount: number; note: string }) => apiRequest<MoneyResult>("/api/billing/adjustments/", { method: "POST", body: data }),
+};
+
+/** ZIP / single-audio uploads. Each audio in a batch becomes its own call. */
+export const uploadsApi = {
+  list: (_token?: string | null, query?: Query) => apiRequest<ApiList<UploadBatch>>("/api/uploads/", { query, quiet403: true }),
+  get: (id: ID) => apiRequest<UploadBatch>(`/api/uploads/${id}/`),
+  files: (id: ID, query?: Query) => apiRequest<ApiList<UploadFile>>(`/api/uploads/${id}/files/`, { query }),
+  create: (form: FormData, onProgress: (fraction: number) => void, signal?: AbortSignal) => uploadWithProgress<UploadBatch>("/api/uploads/", form, onProgress, signal),
+  cancelWaiting: (id: ID) => apiRequest<{ cancelled: number; batch: UploadBatch }>(`/api/uploads/${id}/cancel-waiting/`, { method: "POST" }),
+  exportPath: (id: ID) => `/api/uploads/${id}/export/`,
+};
+
+/** One support thread per company, between its admins and the platform superadmins. */
+export const supportApi = {
+  mine: () => apiRequest<SupportThread>("/api/support/threads/mine/", { quiet403: true }),
+  threads: (_token?: string | null, query?: Query) => apiRequest<ApiList<SupportThread>>("/api/support/threads/", { query, quiet403: true }),
+  thread: (id: ID) => apiRequest<SupportThread>(`/api/support/threads/${id}/`, { quiet403: true }),
+  forCompany: (company: ID) => apiRequest<SupportThread>("/api/support/threads/for-company/", { query: { company }, quiet403: true }),
+  messages: (thread: ID, query?: Query) => apiRequest<SupportMessagePage>(`/api/support/threads/${thread}/messages/`, { query, quiet403: true }),
+  send: (thread: ID, body: string, attachment?: File | null) => {
+    if (!attachment) return apiRequest<SupportMessage>(`/api/support/threads/${thread}/messages/`, { method: "POST", body: { body } });
+    const form = new FormData();
+    form.append("body", body);
+    form.append("attachment", attachment);
+    return apiRequest<SupportMessage>(`/api/support/threads/${thread}/messages/`, { method: "POST", body: form });
+  },
+  read: (thread: ID) => apiRequest<unknown>(`/api/support/threads/${thread}/read/`, { method: "POST" }),
+  unread: () => apiRequest<{ unread: number; threads: number }>("/api/support/unread/", { quiet403: true }),
+};

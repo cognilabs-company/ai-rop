@@ -37,6 +37,13 @@ export type Call = {
   created_at?: string;
   /** True when a recording exists at `/api/calls/{id}/audio/`. */
   has_audio?: boolean;
+  billing_status?: BillingStatus | string;
+  billed_seconds?: number | null;
+  /** So'm charged for this call (0 while unbilled or free). */
+  cost?: number | null;
+  /** Set when the call came from a ZIP/audio upload rather than the PBX. */
+  upload_batch?: ID | null;
+  file_name?: string | null;
 };
 
 export type Analysis = {
@@ -224,3 +231,171 @@ export type ResourceMeta = {
   totalPages: number;
   isDemo: boolean;
 };
+
+/* ---------- Billing ---------- */
+
+export const BILLING_STATUSES = ["pending", "awaiting_payment", "charged", "refunded", "free", "cancelled"] as const;
+export type BillingStatus = (typeof BILLING_STATUSES)[number];
+
+export type Wallet = {
+  company: ID;
+  company_name?: string;
+  balance: number;
+  currency?: string;
+  price_per_minute: number;
+  affordable_minutes: number;
+  awaiting_payment: { calls: number; minutes: number; amount: number; shortfall: number };
+  updated_at?: string;
+};
+
+export const TRANSACTION_KINDS = ["topup", "charge", "refund", "adjustment"] as const;
+export type TransactionKind = (typeof TRANSACTION_KINDS)[number];
+
+export type Transaction = {
+  id: ID;
+  company?: ID;
+  company_name?: string;
+  kind: TransactionKind | string;
+  kind_label?: string;
+  amount: number;
+  balance_after: number;
+  call?: ID | null;
+  call_file_name?: string | null;
+  call_stage?: string | null;
+  seconds?: number;
+  minutes?: number;
+  price_per_minute?: number;
+  note?: string;
+  created_by?: ID | null;
+  created_by_name?: string | null;
+  created_at?: string;
+};
+
+export type ReportBucket = { calls?: number; minutes?: number; amount?: number };
+
+export type BillingReport = {
+  company?: ID;
+  company_name?: string;
+  date_from?: string;
+  date_to?: string;
+  price_per_minute?: number;
+  opening_balance?: number;
+  closing_balance?: number;
+  current_balance?: number;
+  totals?: {
+    topups?: number;
+    topup_count?: number;
+    adjustments?: number;
+    charged?: number;
+    refunded?: number;
+    spent?: number;
+    calls_charged?: number;
+    calls_refunded?: number;
+    minutes?: number;
+    seconds?: number;
+  };
+  by_day?: (ReportBucket & { day?: string; date?: string })[];
+  by_source?: (ReportBucket & { source?: string })[];
+  by_operator?: (ReportBucket & { operator?: ID | null; operator_name?: string | null; name?: string | null })[];
+};
+
+export type AdminContact = { id?: ID; name?: string; email?: string; phone?: string } | null;
+
+export type CompanyBalance = {
+  id: ID;
+  name?: string;
+  slug?: string;
+  is_active?: boolean;
+  created_at?: string;
+  balance: number;
+  awaiting_calls: number;
+  spent_30d: number;
+  last_topup_at?: string | null;
+  admin_contact?: AdminContact;
+};
+
+/* ---------- Uploads ---------- */
+
+export const UPLOAD_ACTIVE_STATUSES = ["uploaded", "unpacking", "processing"] as const;
+export const UPLOAD_FILE_STATUSES = ["awaiting_payment", "queued", "transcribing", "analyzing", "done", "failed"] as const;
+
+export type UploadSummary = {
+  files?: { in_archive?: number; accepted?: number; rejected?: number; done?: number; failed?: number; awaiting_payment?: number; in_progress?: number };
+  progress_percent?: number;
+  money?: { charged?: number; billed_minutes?: number; refunded_files?: number; waiting_amount?: number };
+  results?: { avg_score?: number | null; leads_created?: number; needs_attention?: number; hot_leads?: number };
+};
+
+export type UploadBatch = {
+  id: ID;
+  title?: string;
+  status: string;
+  status_label?: string;
+  uploaded_by?: ID | null;
+  uploaded_by_name?: string | null;
+  operator?: ID | null;
+  operator_name?: string | null;
+  files_total?: number;
+  files_accepted?: number;
+  total_seconds?: number;
+  rejected?: { file_name?: string; reason?: string }[];
+  error?: string | null;
+  summary?: UploadSummary;
+  created_at?: string;
+  unpacked_at?: string | null;
+  finished_at?: string | null;
+};
+
+/** One audio of a batch. `id` is the call id. */
+export type UploadFile = {
+  id: ID;
+  index?: number;
+  file_name?: string;
+  folder?: string;
+  name?: string;
+  status?: string;
+  status_label?: string;
+  billed_seconds?: number | null;
+  minutes?: number | null;
+  cost?: number | null;
+  error?: string | null;
+  client_phone?: string | null;
+  started_at?: string | null;
+  summary?: string | null;
+  overall_score?: number | string | null;
+  sentiment?: string | null;
+  lead_temperature?: string | null;
+  close_probability?: number | null;
+  needs_attention?: boolean | null;
+  lead_created?: boolean | null;
+};
+
+/* ---------- Support chat ---------- */
+
+export type SupportThread = {
+  id: ID;
+  company: ID;
+  company_name?: string;
+  last_message_at?: string | null;
+  last_message?: { id: ID; is_staff?: boolean; kind?: string; preview?: string; created_at?: string } | null;
+  unread?: number;
+  balance?: number | null;
+  admin_contact?: AdminContact;
+};
+
+export type SupportMessage = {
+  id: number;
+  thread?: ID;
+  is_staff?: boolean;
+  kind?: "text" | "system" | string;
+  body?: string;
+  sender?: ID | null;
+  sender_name?: string;
+  is_mine?: boolean;
+  attachment_url?: string | null;
+  attachment_name?: string;
+  attachment_size?: number;
+  created_at?: string;
+};
+
+export type SupportMessagePage = { results: SupportMessage[]; has_older?: boolean };
