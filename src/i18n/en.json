@@ -71,7 +71,8 @@
     "companiesBalance": "Company balances",
     "uploads": "Audio uploads",
     "support": "Support",
-    "platform": "Platform"
+    "platform": "Platform",
+    "script": "Sales script"
   },
   "auth": {
     "heroTitle": "Sales supervision that feels calm, fast, and exact.",
@@ -715,7 +716,9 @@
       "topup": "Top-up",
       "charge": "Charge",
       "refund": "Refund",
-      "adjustment": "Adjustment"
+      "adjustment": "Adjustment",
+      "script": "Script training",
+      "script_refund": "Script refund"
     },
     "amount": "Amount",
     "balanceAfter": "Balance after",
@@ -949,5 +952,106 @@
     "contact": "Contact",
     "noMessagePreview": "No messages",
     "attachment": "📎 File"
+  },
+  "scriptStages": {
+    "opening": "Opening",
+    "rapport": "Rapport",
+    "discovery": "Discovery",
+    "presentation": "Pitch",
+    "objections": "Objections",
+    "closing": "Close",
+    "wrapup": "Wrap-up"
+  },
+  "scriptCheck": {
+    "eyebrow": "Against the script",
+    "title": "Script adherence",
+    "openScript": "Open script",
+    "compliance": "Script adherence",
+    "doneOf": "{done} of {total} done",
+    "missedRequired": "{count} required missed",
+    "notApplicable": "{count} not applicable",
+    "stages": "Call stages",
+    "required": "Required",
+    "na": "N/A"
+  },
+  "coach": {
+    "eyebrow": "Coach's take",
+    "strengths": "Went well",
+    "weaknesses": "To improve",
+    "advice": "Next time",
+    "temperature": "Lead temperature",
+    "temperatures": {
+      "hot": "Hot",
+      "warm": "Warm",
+      "cold": "Cold"
+    },
+    "closeProbability": "Close probability"
+  },
+  "script": {
+    "title": "Sales script",
+    "description": "The AI checks and scores every call against this script.",
+    "backToStandard": "Back to standard",
+    "loadError": "Could not load the script",
+    "toastReady": "Script ready — calls are now analysed against it",
+    "toastFailed": "Training failed, the money is back on your balance",
+    "toastSwitched": "Active script switched",
+    "toastStarted": "The AI is learning your script…",
+    "activeEyebrow": "In use now",
+    "sourceHint": {
+      "standard": "A sales-call flow based on proven practice. Every company starts with it.",
+      "trained": "Your own script — applies to your company's calls only.",
+      "manual": "A script customised for your company."
+    },
+    "source": {
+      "standard": "Standard",
+      "trained": "Your script",
+      "manual": "Custom"
+    },
+    "statSteps": "steps",
+    "statRequired": "required",
+    "statStages": "stages",
+    "otherStage": "Other",
+    "weight": "Importance: {value} / 3",
+    "required": "Required",
+    "reviewEyebrow": "AI review",
+    "reviewTitle": "About your script",
+    "missingStages": "Stages your script lacks:",
+    "trainEyebrow": "Your own script",
+    "trainTitle": "Teach the AI your script",
+    "trainStep1": "Write the script or upload a .txt / .docx file",
+    "trainStep2": "Pay {price} — once",
+    "trainStep3": "Ready in a minute: new calls are checked against it",
+    "price": "Price",
+    "balance": "Your balance",
+    "lastFailed": "The last attempt failed: {error} The money was refunded.",
+    "trainCta": "Train · {price}",
+    "topUpFirst": "Top up your balance first",
+    "adminOnly": "Only an administrator can change the script.",
+    "refundNote": "If the AI can't make sense of the script, you get a full refund. Switching between scripts is free.",
+    "pendingTitle": "The AI is learning…",
+    "pendingText": "Splitting “{name}” into steps. Usually under a minute.",
+    "modalTitle": "Teach the AI your script",
+    "modalDescription": "Describe step by step how an operator should run the call — from greeting to goodbye.",
+    "name": "Script name",
+    "namePlaceholder": "E.g. Inbound calls",
+    "removeFile": "Remove",
+    "text": "Script text",
+    "textPlaceholder": "1. Greet: “Hello, this is Aziz from …”\n2. Ask the client's name\n3. Find the need: what for, by when…\n4. …",
+    "or": "or",
+    "uploadFile": "Upload a file (.txt, .docx)",
+    "noMoney": "Not enough balance.",
+    "chargeNote": "{price} will be charged · balance {balance}",
+    "historyEyebrow": "Scripts",
+    "historyTitle": "Choose",
+    "standardMeta": "{count} steps · free",
+    "use": "Use",
+    "originSuggestion": "AI suggestion",
+    "stepsCount": "{count} steps",
+    "switchFree": "Switch any time, free of charge.",
+    "active": "Active",
+    "status": {
+      "pending": "Learning",
+      "failed": "Failed"
+    }
   }
 }

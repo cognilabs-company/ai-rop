@@ -55,8 +55,33 @@ export type Analysis = {
   extracted_fields?: unknown;
   lead_created?: boolean;
   skip_reason?: string | null;
+  insights?: AnalysisInsights | Record<string, never>;
+  script_compliance?: number | null;
+  lead_temperature?: string;
+  close_probability?: number | null;
+  sentiment?: string;
+  needs_attention?: boolean;
+  attention_reasons?: string[];
   model_name?: string;
   created_at?: string;
+};
+
+/** One script step as GPT judged it for a call. */
+export type ScriptCheck = {
+  step: string;
+  done: boolean;
+  /** false = the step did not apply to this call (e.g. no objection raised). Missing on older analyses. */
+  applicable?: boolean;
+  evidence?: string | null;
+  comment?: string | null;
+};
+
+/** The subset of `CallAnalysis.insights` the UI reads. */
+export type AnalysisInsights = {
+  script?: ScriptCheck[];
+  script_used?: { source: ScriptSource; name: string; script_id: ID | null; steps: ScriptStep[] };
+  next_step?: { agreed?: boolean; type?: string; description?: string | null; due_date?: string | null };
+  [key: string]: unknown;
 };
 
 export type TranscriptSegment = {
@@ -248,7 +273,7 @@ export type Wallet = {
   updated_at?: string;
 };
 
-export const TRANSACTION_KINDS = ["topup", "charge", "refund", "adjustment"] as const;
+export const TRANSACTION_KINDS = ["topup", "charge", "refund", "adjustment", "script", "script_refund"] as const;
 export type TransactionKind = (typeof TRANSACTION_KINDS)[number];
 
 export type Transaction = {
@@ -399,3 +424,49 @@ export type SupportMessage = {
 };
 
 export type SupportMessagePage = { results: SupportMessage[]; has_older?: boolean };
+
+// ── sales scripts ───────────────────────────────────────────
+
+export const SCRIPT_STAGES = ["opening", "rapport", "discovery", "presentation", "objections", "closing", "wrapup"] as const;
+export type ScriptStage = (typeof SCRIPT_STAGES)[number];
+export type ScriptSource = "standard" | "trained" | "manual";
+
+export type ScriptStep = {
+  key: string;
+  label: string;
+  stage?: ScriptStage | string | null;
+  description?: string;
+  example?: string | null;
+  weight?: number;
+  required?: boolean;
+};
+
+export type SalesScript = {
+  id: ID;
+  name: string;
+  origin: "trained" | "suggestion";
+  status: "pending" | "ready" | "failed";
+  status_label?: string;
+  steps?: ScriptStep[];
+  steps_count?: number;
+  review?: { summary?: string; missing_stages?: string[]; tips?: string[] };
+  price: number;
+  error?: string;
+  source_filename?: string;
+  source_text?: string;
+  created_by_name?: string | null;
+  created_at: string;
+  ready_at?: string | null;
+  is_active: boolean;
+};
+
+export type ScriptState = {
+  active: { source: ScriptSource; name: string; script_id: ID | null; steps: ScriptStep[]; updated_at?: string };
+  standard: { name: string; steps: ScriptStep[] };
+  stages: { key: ScriptStage; label: string }[];
+  price: number;
+  balance: number;
+  pending_id: ID | null;
+  limits: { min_chars: number; max_chars: number };
+  history: SalesScript[];
+};

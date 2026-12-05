@@ -1,4 +1,4 @@
-import { Bot, Building2, ClipboardList, DatabaseZap, FileText, LayoutDashboard, LifeBuoy, Palette, PhoneCall, Upload, Users, Wallet, Landmark } from "lucide-react";
+import { Bot, GraduationCap, Building2, ClipboardList, DatabaseZap, FileText, LayoutDashboard, LifeBuoy, Palette, PhoneCall, Upload, Users, Wallet, Landmark } from "lucide-react";
 import type { UserRole } from "@/types/domain";
 
 export type NavItem = {
@@ -30,6 +30,7 @@ export const navGroups: { labelKey: string; items: NavItem[] }[] = [
       { labelKey: "nav.uploads", href: "/uploads", icon: Upload },
       { labelKey: "nav.transcripts", href: "/transcripts", icon: FileText },
       { labelKey: "nav.aiReviews", href: "/ai-reviews", icon: Bot },
+      { labelKey: "nav.script", href: "/settings/script", icon: GraduationCap, roles: ["admin", "operator"] },
     ],
   },
   {

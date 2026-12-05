@@ -20,7 +20,7 @@ import { AIScore, aiScoreLabel } from "@/components/ui/ai-score";
 import { activeSegmentIndex, AudioPlayer, useTranscriptAudio, type TranscriptAudio } from "@/components/ui/audio-player";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ExtractedFields } from "@/components/ui/extracted-fields";
-import { AiEvaluationPanel } from "@/components/ui/structured-ai-data";
+import { CoachPanel, ScriptChecklist } from "@/components/features/script-checklist";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 
 function CallMeta({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
@@ -280,10 +280,11 @@ export function CallDetail({ id }: { id: string }) {
             </div>
             <p className="leading-7 text-foreground">{analysis?.summary ?? t("callDetail.noSummary")}</p>
           </InsightShell>
+          <ScriptChecklist analysis={analysis} />
           <Card>
-            <CardHeader title={t("callDetail.aiEvaluation")} />
+            <CardHeader eyebrow={t("coach.eyebrow")} title={t("callDetail.aiEvaluation")} />
             <CardContent>
-              <AiEvaluationPanel value={analysis?.evaluation} labels={fieldLabels} />
+              <CoachPanel value={analysis?.evaluation} nextStep={analysis?.insights?.next_step as { agreed?: boolean; description?: string | null } | undefined} />
             </CardContent>
           </Card>
           <Card>
@@ -315,6 +316,17 @@ export function CallDetail({ id }: { id: string }) {
             <CardContent className="p-6">
               <AIScore score={analysis?.overall_score} size="lg" />
               <p className="mt-2 text-sm font-medium text-foreground">{aiScoreLabel(analysis?.overall_score, t)}</p>
+              <dl className="mt-4 space-y-2 border-t border-border pt-4 text-sm">
+                {analysis?.script_compliance !== null && analysis?.script_compliance !== undefined ? (
+                  <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">{t("scriptCheck.compliance")}</dt><dd className="font-semibold tabular-nums">{analysis.script_compliance}%</dd></div>
+                ) : null}
+                {analysis?.lead_temperature ? (
+                  <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">{t("coach.temperature")}</dt><dd><Badge tone={analysis.lead_temperature === "hot" ? "danger" : analysis.lead_temperature === "warm" ? "warning" : "neutral"}>{t(`coach.temperatures.${analysis.lead_temperature}`)}</Badge></dd></div>
+                ) : null}
+                {analysis?.close_probability !== null && analysis?.close_probability !== undefined ? (
+                  <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">{t("coach.closeProbability")}</dt><dd className="font-semibold tabular-nums">{analysis.close_probability}%</dd></div>
+                ) : null}
+              </dl>
             </CardContent>
           </Card>
         </div>

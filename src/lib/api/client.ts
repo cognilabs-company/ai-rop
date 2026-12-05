@@ -23,6 +23,8 @@ import type {
   UploadFile,
   User,
   Wallet,
+  SalesScript,
+  ScriptState,
 } from "@/types/domain";
 import { authBridge } from "./auth-bridge";
 
@@ -434,6 +436,15 @@ export const billingApi = {
 };
 
 /** ZIP / single-audio uploads. Each audio in a batch becomes its own call. */
+export const scriptsApi = {
+  state: () => apiRequest<ScriptState>("/api/scripts/", { quiet403: true }),
+  get: (id: ID) => apiRequest<SalesScript>(`/api/scripts/${id}/`),
+  /** Teach the AI the company's own script — charged once (402 when the balance is short). */
+  train: (form: FormData) => apiRequest<SalesScript>("/api/scripts/", { method: "POST", body: form }),
+  activate: (id: ID) => apiRequest<ScriptState>(`/api/scripts/${id}/activate/`, { method: "POST" }),
+  useStandard: () => apiRequest<ScriptState>("/api/scripts/standard/", { method: "POST" }),
+};
+
 export const uploadsApi = {
   list: (_token?: string | null, query?: Query) => apiRequest<ApiList<UploadBatch>>("/api/uploads/", { query, quiet403: true }),
   get: (id: ID) => apiRequest<UploadBatch>(`/api/uploads/${id}/`),

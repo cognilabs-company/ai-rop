@@ -71,7 +71,8 @@
     "companiesBalance": "Kompaniyalar balansi",
     "uploads": "Audio yuklash",
     "support": "Qoʻllab-quvvatlash",
-    "platform": "Platforma"
+    "platform": "Platforma",
+    "script": "Sotuv skripti"
   },
   "auth": {
     "heroTitle": "Savdo nazorati sokin, tez va aniq.",
@@ -715,7 +716,9 @@
       "topup": "Toʻldirish",
       "charge": "Yechildi",
       "refund": "Qaytarildi",
-      "adjustment": "Tuzatish"
+      "adjustment": "Tuzatish",
+      "script": "Skript oʻqitish",
+      "script_refund": "Skript puli qaytdi"
     },
     "amount": "Summa",
     "balanceAfter": "Keyingi balans",
@@ -949,5 +952,106 @@
     "contact": "Aloqa",
     "noMessagePreview": "Xabar yoʻq",
     "attachment": "📎 Fayl"
+  },
+  "scriptStages": {
+    "opening": "Ochilish",
+    "rapport": "Aloqa",
+    "discovery": "Ehtiyoj",
+    "presentation": "Taqdimot",
+    "objections": "Eʼtirozlar",
+    "closing": "Kelishuv",
+    "wrapup": "Xayrlashuv"
+  },
+  "scriptCheck": {
+    "eyebrow": "Skript boʻyicha",
+    "title": "Skriptga rioya",
+    "openScript": "Skriptni koʻrish",
+    "compliance": "Skriptga rioya",
+    "doneOf": "{done} / {total} bajarildi",
+    "missedRequired": "{count} ta majburiy oʻtkazib yuborildi",
+    "notApplicable": "{count} ta oʻrinli emas",
+    "stages": "Suhbat bosqichlari",
+    "required": "Majburiy",
+    "na": "Oʻrinli emas"
+  },
+  "coach": {
+    "eyebrow": "Murabbiy xulosasi",
+    "strengths": "Yaxshi chiqdi",
+    "weaknesses": "Kamchiliklar",
+    "advice": "Keyingi safar",
+    "temperature": "Lid harorati",
+    "temperatures": {
+      "hot": "Issiq",
+      "warm": "Iliq",
+      "cold": "Sovuq"
+    },
+    "closeProbability": "Sotuv ehtimoli"
+  },
+  "script": {
+    "title": "Sotuv skripti",
+    "description": "AI har bir qoʻngʻiroqni shu skript boʻyicha tekshiradi va baholaydi.",
+    "backToStandard": "Standartga qaytish",
+    "loadError": "Skriptni yuklab boʻlmadi",
+    "toastReady": "Skript tayyor — endi qoʻngʻiroqlar shu boʻyicha tahlil qilinadi",
+    "toastFailed": "Skriptni oʻqitib boʻlmadi, pul balansga qaytarildi",
+    "toastSwitched": "Faol skript almashtirildi",
+    "toastStarted": "AI skriptingizni oʻrganmoqda…",
+    "activeEyebrow": "Hozir ishlayapti",
+    "sourceHint": {
+      "standard": "Jahon amaliyotidagi sotuv suhbati tartibi. Hamma kompaniyalar shu bilan boshlaydi.",
+      "trained": "Sizning skriptingiz — faqat sizning kompaniyangiz qoʻngʻiroqlariga qoʻllanadi.",
+      "manual": "Kompaniyangiz uchun sozlangan skript."
+    },
+    "source": {
+      "standard": "Standart",
+      "trained": "Oʻz skriptingiz",
+      "manual": "Sozlangan"
+    },
+    "statSteps": "qadam",
+    "statRequired": "majburiy",
+    "statStages": "bosqich",
+    "otherStage": "Boshqa",
+    "weight": "Ahamiyati: {value} / 3",
+    "required": "Majburiy",
+    "reviewEyebrow": "AI xulosasi",
+    "reviewTitle": "Skriptingiz haqida",
+    "missingStages": "Skriptda yoʻq bosqichlar:",
+    "trainEyebrow": "Oʻz skriptingiz",
+    "trainTitle": "AI'ni skriptingizga oʻrgating",
+    "trainStep1": "Skriptni yozing yoki .txt / .docx fayl yuklang",
+    "trainStep2": "{price} toʻlanadi — bir marta",
+    "trainStep3": "1 daqiqada tayyor: keyingi qoʻngʻiroqlar shu boʻyicha tekshiriladi",
+    "price": "Narxi",
+    "balance": "Balansingiz",
+    "lastFailed": "Oxirgi urinish oʻxshamadi: {error} Pul qaytarildi.",
+    "trainCta": "Oʻrgatish · {price}",
+    "topUpFirst": "Avval balansni toʻldiring",
+    "adminOnly": "Skriptni faqat administrator almashtira oladi.",
+    "refundNote": "AI skriptni tushuna olmasa, pul toʻliq qaytariladi. Skriptlar orasida almashish bepul.",
+    "pendingTitle": "AI oʻrganmoqda…",
+    "pendingText": "«{name}» qadamlarga ajratilmoqda. Odatda 1 daqiqagacha.",
+    "modalTitle": "AI'ni skriptingizga oʻrgatish",
+    "modalDescription": "Operator suhbatni qanday olib borishi kerakligini bosqichma-bosqich yozing — salomlashishdan xayrlashishgacha.",
+    "name": "Skript nomi",
+    "namePlaceholder": "Masalan: Kiruvchi qoʻngʻiroqlar",
+    "removeFile": "Olib tashlash",
+    "text": "Skript matni",
+    "textPlaceholder": "1. Salomlashing: «Assalomu alaykum, …dan Aziz»\n2. Mijoz ismini soʻrang\n3. Ehtiyojini aniqlang: qaysi maqsadda, qachon kerak…\n4. …",
+    "or": "yoki",
+    "uploadFile": "Fayl yuklash (.txt, .docx)",
+    "noMoney": "Balansda mablagʻ yetarli emas.",
+    "chargeNote": "{price} yechiladi · balans {balance}",
+    "historyEyebrow": "Skriptlar",
+    "historyTitle": "Tanlash",
+    "standardMeta": "{count} qadam · bepul",
+    "use": "Ishlatish",
+    "originSuggestion": "AI taklifi",
+    "stepsCount": "{count} qadam",
+    "switchFree": "Istalgan vaqtda bepul almashtirasiz.",
+    "active": "Faol",
+    "status": {
+      "pending": "Oʻrganmoqda",
+      "failed": "Xatolik"
+    }
   }
 }
