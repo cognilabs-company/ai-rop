@@ -754,7 +754,59 @@
     },
     "cost": "Cost",
     "billing": "Billing",
-    "fileName": "File"
+    "fileName": "File",
+    "guide": {
+      "eyebrow": "Guide",
+      "title": "How does the balance work?",
+      "subtitle": "Pricing, charges and top-ups — explained in a minute.",
+      "hide": "Hide",
+      "show": "Show",
+      "how": {
+        "eyebrow": "Pricing",
+        "title": "When and how much is charged",
+        "s1": "You upload audio or connect your PBX",
+        "s1text": "Every audio file in a ZIP is analysed as a separate call.",
+        "s2": "Every started minute — {price}",
+        "s2text": "Money is taken before the analysis. For example, a 1:05 call = 2 minutes = {example}.",
+        "s3": "AI analyses the call",
+        "s3text": "Transcript, summary, manager score and a CRM lead are prepared automatically.",
+        "failed": "Analysis fails",
+        "failedBadge": "Money returned",
+        "lowBalance": "Balance too low",
+        "lowBalanceBadge": "Waits in queue",
+        "waiting": "The audio is not lost: it waits as “Awaiting payment” and starts by itself after a top-up."
+      },
+      "topup": {
+        "eyebrow": "Top-up",
+        "title": "How to top up",
+        "s1": "Write to the support chat",
+        "s1text": "Tell us how much you want to add — we will send the payment details.",
+        "s2": "Send the payment receipt",
+        "s2text": "Attach a photo or PDF of the receipt in the same chat.",
+        "s3": "Your balance is topped up",
+        "s3text": "A confirmation arrives in the chat, and waiting audio starts by itself.",
+        "cta": "Request a top-up",
+        "operator": "Your company administrator tops up the balance — please contact them."
+      },
+      "calc": {
+        "eyebrow": "Calculator",
+        "title": "How much will I need?",
+        "calls": "Number of calls",
+        "avg": "Average length",
+        "preset": "{count}",
+        "total": "Total needed",
+        "perCall": "One call",
+        "fits": "Balance covers",
+        "fitsValue": "≈ {count} calls",
+        "missing": "{amount} more needed",
+        "enough": "Balance is enough",
+        "unitCalls": "calls",
+        "unitMinutes": "min",
+        "perCallValue": "{minutes} min · {amount}",
+        "balanceNow": "Current balance",
+        "coverage": "Balance coverage"
+      }
+    }
   },
   "companiesBalance": {
     "title": "Company balances",

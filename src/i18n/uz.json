@@ -754,7 +754,59 @@
     },
     "cost": "Narxi",
     "billing": "Toʻlov",
-    "fileName": "Fayl"
+    "fileName": "Fayl",
+    "guide": {
+      "eyebrow": "Yoʻriqnoma",
+      "title": "Balans qanday ishlaydi?",
+      "subtitle": "Narx, pul yechilishi va balansni toʻldirish — 1 daqiqada tushunib oling.",
+      "hide": "Yashirish",
+      "show": "Koʻrsatish",
+      "how": {
+        "eyebrow": "Narx",
+        "title": "Pul qachon va qancha yechiladi",
+        "s1": "Audio yuklaysiz yoki PBX ulaysiz",
+        "s1text": "ZIP ichidagi har bir audio alohida qoʻngʻiroq sifatida tahlil qilinadi.",
+        "s2": "Har boshlangan daqiqa — {price}",
+        "s2text": "Pul tahlildan oldin yechiladi. Masalan, 1:05 lik suhbat = 2 daqiqa = {example}.",
+        "s3": "AI tahlil qiladi",
+        "s3text": "Matn, xulosa, menejer bahosi va CRM'dagi lid avtomatik tayyor boʻladi.",
+        "failed": "Tahlil xato bilan tugasa",
+        "failedBadge": "Pul qaytadi",
+        "lowBalance": "Balans yetmasa",
+        "lowBalanceBadge": "Navbatda kutadi",
+        "waiting": "Audio oʻchib ketmaydi: “Toʻlov kutilmoqda” boʻlib turadi va balans toʻldirilishi bilan oʻzi ishga tushadi."
+      },
+      "topup": {
+        "eyebrow": "Toʻldirish",
+        "title": "Balansni qanday toʻldiraman",
+        "s1": "Qoʻllab-quvvatlash chatiga yozing",
+        "s1text": "Qancha summa kiritmoqchi ekaningizni yozing — toʻlov rekvizitlarini yuboramiz.",
+        "s2": "Toʻlov chekini yuboring",
+        "s2text": "Chekning rasmi yoki PDF faylini shu chatga biriktiring.",
+        "s3": "Balans toʻldiriladi",
+        "s3text": "Chatga tasdiq xabari keladi, kutayotgan audiolar esa oʻzi tahlilga ketadi.",
+        "cta": "Balansni toʻldirishni soʻrash",
+        "operator": "Balansni kompaniyangiz administratori toʻldirtiradi — unga murojaat qiling."
+      },
+      "calc": {
+        "eyebrow": "Kalkulyator",
+        "title": "Qancha pul kerak boʻladi?",
+        "calls": "Qoʻngʻiroqlar soni",
+        "avg": "Oʻrtacha davomiylik",
+        "preset": "{count}",
+        "total": "Jami kerak",
+        "perCall": "Bitta qoʻngʻiroq",
+        "fits": "Balans yetadi",
+        "fitsValue": "≈ {count} ta qoʻngʻiroqqa",
+        "missing": "Yana {amount} kerak",
+        "enough": "Balans yetarli",
+        "unitCalls": "ta",
+        "unitMinutes": "daq",
+        "perCallValue": "{minutes} daq · {amount}",
+        "balanceNow": "Hozirgi balans",
+        "coverage": "Balans qoplaydi"
+      }
+    }
   },
   "companiesBalance": {
     "title": "Kompaniyalar balansi",

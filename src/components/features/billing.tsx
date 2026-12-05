@@ -29,6 +29,7 @@ import { EmptyState, ErrorState, LoadingState, TableSkeleton } from "@/component
 import { Switch } from "@/components/ui/switch";
 import { TabChips } from "@/components/ui/tab-chips";
 import { DataTable } from "@/components/ui/table";
+import { BillingGuide } from "@/components/features/billing-guide";
 
 const kindTone: Record<string, "success" | "warning" | "ai" | "neutral"> = {
   topup: "success",
@@ -113,6 +114,8 @@ export function BillingPage() {
           ) : null}
         </div>
       ) : null}
+
+      {wallet ? <BillingGuide balance={wallet.balance} price={wallet.price_per_minute} isAdmin={isAdmin} /> : null}
 
       <div className="mt-6">
         {isAdmin ? (
