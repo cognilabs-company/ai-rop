@@ -1,0 +1,16 @@
+# Production: the frontend runs next to the Django stack on the same server.
+# nginx (api.rob.cognilabs.org) sends /api/, /admin/ and /static/ to Django and
+# everything else here. Host networking keeps it on loopback only and lets the
+# /backend-api proxy reach Django directly at 127.0.0.1:8010, so the client's
+# X-Forwarded-For from nginx reaches Django unchanged (per-IP throttles work).
+services:
+  web:
+    build:
+      context: ..
+    image: airop-front:local
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      PORT: "3010"
+      HOSTNAME: "127.0.0.1"
+      AI_ROP_BACKEND_URL: "http://127.0.0.1:8010"
