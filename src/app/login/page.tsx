@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Eye, EyeOff, Lock, User } from "lucide-react";
 import { useT } from "@/i18n/use-t";
 import { useAuthStore } from "@/stores/auth-store";
+import { useSessionStore } from "@/stores/session-store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
@@ -27,7 +28,9 @@ export default function LoginPage() {
     event.preventDefault();
     try {
       await login(username, password);
-      router.replace("/dashboard");
+      // Superadmins start on the platform panel, everyone else on their company's.
+      await useSessionStore.getState().load();
+      router.replace(useSessionStore.getState().user?.role === "superadmin" ? "/platform" : "/dashboard");
     } catch {
       // The store owns the user-facing error state.
     }

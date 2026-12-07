@@ -72,7 +72,9 @@
     "uploads": "Audio yuklash",
     "support": "Qoʻllab-quvvatlash",
     "platform": "Platforma",
-    "script": "Sotuv skripti"
+    "script": "Sotuv skripti",
+    "platformHome": "Platforma paneli",
+    "allUsers": "Barcha foydalanuvchilar"
   },
   "auth": {
     "heroTitle": "Savdo nazorati sokin, tez va aniq.",
@@ -101,7 +103,11 @@
     "confirmLogoutDescription": "AI ROPga qayta kirish uchun yana tizimga kirasiz.",
     "confirmLogout": "Chiqish",
     "noCompanyTitle": "Bu hisobga kompaniya biriktirilmagan",
-    "noCompanyHint": "Administratordan foydalanuvchini kompaniyaga biriktirishni so‘rang va qayta kiring."
+    "noCompanyHint": "Administratordan foydalanuvchini kompaniyaga biriktirishni so‘rang va qayta kiring.",
+    "superPanel": "Superadmin paneli",
+    "superMode": "Superadmin rejimi",
+    "superScope": "barcha kompaniyalar ma'lumotlari ko'rinadi",
+    "allCompaniesData": "Barcha kompaniyalar ma'lumotlari"
   },
   "dashboard": {
     "title": "{greeting}, {name}",
@@ -1053,5 +1059,37 @@
       "pending": "Oʻrganmoqda",
       "failed": "Xatolik"
     }
+  },
+  "platform": {
+    "title": "Platforma boshqaruvi",
+    "description": "{name}, bu yerda butun AIROP platformasi: kompaniyalar, pul oqimi va yordam so'rovlari.",
+    "topupAction": "Balans to'ldirish",
+    "moneySection": "Pul va kompaniyalar",
+    "usageSection": "Foydalanish — oxirgi 30 kun, barcha kompaniyalar",
+    "companies": "Kompaniyalar",
+    "companiesHint": "{active} ta faol · 30 kunda {fresh} ta yangi",
+    "totalBalance": "Mijozlar balansi jami",
+    "totalBalanceHint": "Kompaniyalar hamyonidagi oldindan to'langan pul",
+    "revenue30": "30 kunlik sarf",
+    "revenue30Hint": "Daqiqalar va skript o'qitish, qaytarilganlar ayirilgan",
+    "awaiting": "To'lov kutayotgan qo'ng'iroqlar",
+    "awaitingHint": "{count} ta kompaniya to'xtab turibdi",
+    "calls": "Qo'ng'iroqlar",
+    "analyzed": "AI tahlil qilgan",
+    "leads": "Yaratilgan lidlar",
+    "avgScore": "O'rtacha operator bali",
+    "attentionEyebrow": "Diqqat",
+    "attentionTitle": "Aralashuv kerak bo'lgan kompaniyalar",
+    "attentionEmpty": "Hammasi joyida: to'lov kutayotgan yoki balansi bo'sh kompaniya yo'q.",
+    "allCompanies": "Barcha kompaniyalar",
+    "waitingCalls": "{count} ta kutmoqda",
+    "quickEyebrow": "Tezkor",
+    "quickTitle": "Boshqaruv",
+    "quickBalances": "To'ldirish, tuzatish, admin kontaktlari",
+    "quickSupport": "Kompaniyalardan kelgan yozishmalar",
+    "quickUsers": "Har bir kompaniyaning foydalanuvchilari",
+    "newEyebrow": "Ro'yxatdan o'tish",
+    "newTitle": "Yangi kompaniyalar",
+    "leadsHint": "Barcha vaqt uchun"
   }
 }

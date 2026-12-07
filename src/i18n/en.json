@@ -72,7 +72,9 @@
     "uploads": "Audio uploads",
     "support": "Support",
     "platform": "Platform",
-    "script": "Sales script"
+    "script": "Sales script",
+    "platformHome": "Platform panel",
+    "allUsers": "All users"
   },
   "auth": {
     "heroTitle": "Sales supervision that feels calm, fast, and exact.",
@@ -101,7 +103,11 @@
     "confirmLogoutDescription": "You will need to sign in again to access AI ROP.",
     "confirmLogout": "Log out",
     "noCompanyTitle": "No company linked to this account",
-    "noCompanyHint": "Ask an administrator to attach your user to a company, then sign in again."
+    "noCompanyHint": "Ask an administrator to attach your user to a company, then sign in again.",
+    "superPanel": "Superadmin panel",
+    "superMode": "Superadmin mode",
+    "superScope": "data of every company is visible",
+    "allCompaniesData": "All companies' data"
   },
   "dashboard": {
     "title": "{greeting}, {name}",
@@ -1053,5 +1059,37 @@
       "pending": "Learning",
       "failed": "Failed"
     }
+  },
+  "platform": {
+    "title": "Platform control",
+    "description": "{name}, this is the whole AIROP platform: companies, money and support requests.",
+    "topupAction": "Top up a balance",
+    "moneySection": "Money and companies",
+    "usageSection": "Usage — last 30 days, all companies",
+    "companies": "Companies",
+    "companiesHint": "{active} active · {fresh} new in 30 days",
+    "totalBalance": "Customer balances total",
+    "totalBalanceHint": "Prepaid money in company wallets",
+    "revenue30": "30-day spend",
+    "revenue30Hint": "Minutes and script training, net of refunds",
+    "awaiting": "Calls awaiting payment",
+    "awaitingHint": "{count} companies blocked",
+    "calls": "Calls",
+    "analyzed": "Analyzed by AI",
+    "leads": "Leads created",
+    "avgScore": "Average operator score",
+    "attentionEyebrow": "Attention",
+    "attentionTitle": "Companies that need action",
+    "attentionEmpty": "All good: no company is blocked on payment or out of balance.",
+    "allCompanies": "All companies",
+    "waitingCalls": "{count} waiting",
+    "quickEyebrow": "Quick",
+    "quickTitle": "Manage",
+    "quickBalances": "Top-ups, adjustments, admin contacts",
+    "quickSupport": "Conversations with companies",
+    "quickUsers": "Every company's users",
+    "newEyebrow": "Sign-ups",
+    "newTitle": "New companies",
+    "leadsHint": "All time"
   }
 }
