@@ -4,10 +4,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { MouseEvent, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
-import { AlertTriangle, Building2, LogOut, Menu, Moon, RefreshCw, ShieldAlert, ShieldCheck, Sun, Wallet, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Building2, LogOut, Menu, Moon, RefreshCw, ShieldAlert, ShieldCheck, Sun, Wallet, X } from "lucide-react";
 import { useT } from "@/i18n/use-t";
 import { useAuthStore } from "@/stores/auth-store";
-import { useSessionStore } from "@/stores/session-store";
+import { useSessionStore, useViewRole } from "@/stores/session-store";
+import { useScopeStore } from "@/stores/scope-store";
 import { palettes, useAppearanceStore } from "@/stores/appearance-store";
 import { useUiStore } from "@/stores/ui-store";
 import { useBillingStore } from "@/stores/billing-store";
@@ -16,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import { navGroups } from "./nav";
+import { CompanySwitcher } from "./company-switcher";
 
 /** Routes that render without the shell and without a session. */
 const PUBLIC_ROUTES = ["/login", "/register"];
@@ -27,11 +29,26 @@ function Sidebar({ mobile = false }: { mobile?: boolean }) {
   const user = useSessionStore((state) => state.user);
   const unread = useBillingStore((state) => state.unread);
   const role = user?.role ?? null;
+  const viewRole = useViewRole();
+  const scoped = useScopeStore((state) => state.company);
+  const leaveScope = useScopeStore((state) => state.leave);
   const operator = role === "operator";
   const superadmin = role === "superadmin";
   // Gated items wait for the role: showing then hiding them is worse than a beat late.
+  // A superadmin inside a company gets that company's admin menu on top of the
+  // platform group; one link per page (the platform group wins).
+  const seen = new Set<string>();
+  const visible = (roles?: string[]) =>
+    !roles || (viewRole !== null && roles.includes(viewRole)) || (superadmin && roles.includes("superadmin"));
   const groups = navGroups
-    .map((group) => ({ ...group, items: group.items.filter((item) => !item.roles || (role !== null && (item.roles as string[]).includes(role))) }))
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => {
+        if (!visible(item.roles) || seen.has(item.href)) return false;
+        seen.add(item.href);
+        return true;
+      }),
+    }))
     .filter((group) => group.items.length > 0);
   return (
     <aside
@@ -64,8 +81,8 @@ function Sidebar({ mobile = false }: { mobile?: boolean }) {
             {/* A superadmin's company sections hold every company's rows: say so once. */}
             {superadmin && index === 1 ? (
               <div className="mb-5 flex items-center gap-2 px-2 text-[11px] font-medium text-muted-foreground">
-                <Building2 className="h-3.5 w-3.5" />
-                <span>{t("shell.allCompaniesData")}</span>
+                <Building2 className={`h-3.5 w-3.5 ${scoped ? "text-amber-600" : ""}`} />
+                <span className={`truncate ${scoped ? "font-semibold text-amber-700 dark:text-amber-300" : ""}`}>{scoped ? scoped.name : t("shell.allCompaniesData")}</span>
                 <span className="h-px flex-1 bg-border" />
               </div>
             ) : null}
@@ -78,7 +95,11 @@ function Sidebar({ mobile = false }: { mobile?: boolean }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    onClick={() => setMobileNavOpen(false)}
+                    onClick={() => {
+                      setMobileNavOpen(false);
+                      // The platform panel is the way out of a company.
+                      if (item.href === "/platform") leaveScope();
+                    }}
                     className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition duration-[var(--motion-fast)] ${
                       active
                         ? superadmin
@@ -214,15 +235,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Balance pill + awaiting banner. Superadmins have no company wallet.
   // Re-read on navigation too, so a page that spends money shows it promptly.
   const role = user?.role;
+  const viewRole = useViewRole();
+  const scoped = useScopeStore((state) => state.company);
+  const leaveScope = useScopeStore((state) => state.leave);
+  const scopeKey = scoped ? String(scoped.id) : "platform";
+  // Switching company must never show the previous company's balance.
   useEffect(() => {
-    if (!mounted || isPublic || !accessToken || !role || role === "superadmin") return;
+    useBillingStore.setState({ wallet: null });
+  }, [scopeKey]);
+  useEffect(() => {
+    if (!mounted || isPublic || !accessToken || !viewRole || viewRole === "superadmin") return;
     const frame = requestAnimationFrame(() => void loadWallet());
     const timer = window.setInterval(() => void loadWallet(), 60_000);
     return () => {
       cancelAnimationFrame(frame);
       window.clearInterval(timer);
     };
-  }, [accessToken, isPublic, loadWallet, mounted, pathname, role]);
+  }, [accessToken, isPublic, loadWallet, mounted, pathname, viewRole, scopeKey]);
 
   // Support badge: admins and superadmins only (operators get a 403).
   useEffect(() => {
@@ -330,19 +359,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Menu className="h-5 w-5" />
             </button>
             {role === "superadmin" ? (
-              <Link
-                href="/platform"
-                className="inline-flex min-w-0 items-center gap-2 rounded-full border border-violet-300 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-100 dark:border-violet-500/40 dark:bg-violet-500/10 dark:text-violet-200 dark:hover:bg-violet-500/20"
-                title={t("shell.superScope")}
-              >
-                <ShieldCheck className="h-4 w-4 shrink-0" />
-                <span>{t("shell.superMode")}</span>
-                <span className="hidden truncate font-normal text-violet-600/80 md:inline dark:text-violet-300/80">· {t("shell.superScope")}</span>
-              </Link>
+              <>
+                <span className="hidden items-center gap-1.5 rounded-full bg-violet-600 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-white xl:inline-flex" title={t("shell.superScope")}>
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  {t("roles.superadmin")}
+                </span>
+                <CompanySwitcher />
+              </>
             ) : null}
           </div>
           <div className="flex items-center gap-2">
-            {wallet && role !== "superadmin" ? (
+            {wallet && viewRole !== "superadmin" ? (
               <Link
                 href="/billing"
                 className={`hidden h-10 items-center gap-2 rounded-md border px-3 text-sm font-semibold tabular-nums transition duration-[var(--motion-fast)] hover:bg-muted sm:inline-flex ${
@@ -368,18 +395,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Button>
           </div>
         </header>
-        {wallet && role !== "superadmin" && wallet.awaiting_payment.calls > 0 ? (
+        {role === "superadmin" && scoped ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-amber-300 bg-amber-100/70 px-4 py-2 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-100 md:px-6 lg:px-8" role="status">
+            <ShieldCheck className="h-4 w-4 shrink-0" />
+            <span className="flex-1">{t("scope.banner", { name: scoped.name })}</span>
+            <button
+              type="button"
+              onClick={() => {
+                leaveScope();
+                router.push("/platform");
+              }}
+              className="inline-flex items-center gap-1 font-semibold underline-offset-4 hover:underline"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {t("scope.back")}
+            </button>
+          </div>
+        ) : null}
+        {wallet && viewRole !== "superadmin" && wallet.awaiting_payment.calls > 0 ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200 md:px-6 lg:px-8" role="status">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span className="flex-1">{t("billing.awaitingBanner", { count: wallet.awaiting_payment.calls })}</span>
-            {role === "admin" ? (
+            {viewRole === "admin" && role !== "superadmin" ? (
               <Link href="/support" className="font-semibold underline-offset-4 hover:underline">
                 {t("billing.contactSupport")}
               </Link>
             ) : null}
           </div>
         ) : null}
-        <main key={pathname} className="main-route-transition flex-1 px-4 py-6 md:px-6 lg:px-8">{children}</main>
+        <main key={`${pathname}|${scopeKey}`} className="main-route-transition flex-1 px-4 py-6 md:px-6 lg:px-8">{children}</main>
       </div>
       <ToastViewport />
       <ConfirmDialog

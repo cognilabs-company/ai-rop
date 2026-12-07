@@ -27,6 +27,7 @@ import type {
   ScriptState,
 } from "@/types/domain";
 import { authBridge } from "./auth-bridge";
+import { scopedCompanyFor } from "@/stores/scope-store";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "/backend-api";
 
@@ -84,6 +85,9 @@ function urlFor(path: string, query?: RequestOptions["query"]) {
   Object.entries(query ?? {}).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, String(value));
   });
+  // A superadmin inside a company: every request speaks for that company.
+  const scoped = scopedCompanyFor(path);
+  if (scoped !== null && !url.searchParams.has("company")) url.searchParams.set("company", String(scoped));
   return base.startsWith("http") || path.startsWith("http") ? url.toString() : `${url.pathname}${url.search}`;
 }
 

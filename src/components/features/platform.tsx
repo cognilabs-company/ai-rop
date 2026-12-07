@@ -9,6 +9,7 @@ import {
   ArrowUpRight,
   Building2,
   Clock,
+  Eye,
   ClipboardList,
   Coins,
   Landmark,
@@ -27,6 +28,7 @@ import { useApiResource } from "@/hooks/use-api-resource";
 import { useStats } from "@/hooks/use-stats";
 import { useSessionStore } from "@/stores/session-store";
 import { useBillingStore } from "@/stores/billing-store";
+import { useScopeStore } from "@/stores/scope-store";
 import type { ApiList, CompanyBalance } from "@/types/domain";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -98,16 +100,24 @@ export function PlatformPage() {
   const user = useSessionStore((state) => state.user);
   const unread = useBillingStore((state) => state.unread);
   const isSuper = user?.role === "superadmin";
+  const scoped = useScopeStore((state) => state.company !== null);
+  const enterCompany = useScopeStore((state) => state.enter);
+  const leaveCompany = useScopeStore((state) => state.leave);
 
   useEffect(() => {
     if (user && !isSuper) router.replace("/dashboard");
   }, [isSuper, router, user]);
 
-  const companies = useApiResource<CompanyBalance>(billingApi.companies, [], {}, isSuper);
+  function openCompany(company: CompanyBalance) {
+    enterCompany({ id: company.id, name: company.name ?? `#${company.id}` });
+    router.push("/dashboard");
+  }
+
+  const companies = useApiResource<CompanyBalance>(billingApi.companies, [], {}, isSuper && !scoped);
   // "Last 30 days", fixed when the page opens.
   const [since] = useState(() => new Date(Date.now() - 30 * DAY).toISOString());
-  const overview = useStats(statsApi.overview, { started_after: since }, isSuper);
-  const volume = usePlatformUsage(since, isSuper);
+  const overview = useStats(statsApi.overview, { started_after: since }, isSuper && !scoped);
+  const volume = usePlatformUsage(since, isSuper && !scoped);
 
   const totals = useMemo(() => {
     const rows = companies.data;
@@ -137,6 +147,19 @@ export function PlatformPage() {
   );
 
   if (!user || !isSuper) return <LoadingState />;
+  // Platform figures are platform-wide; inside a company, offer the way out
+  // instead of mixing one company's counts into them.
+  if (scoped) {
+    return (
+      <Card className="mx-auto mt-10 max-w-lg p-8 text-center">
+        <ShieldCheck className="mx-auto h-8 w-8 text-violet-600" />
+        <p className="mt-4 text-sm text-muted-foreground">{t("scope.platformWhileScoped")}</p>
+        <button type="button" onClick={leaveCompany} className="mt-5 inline-flex h-10 items-center gap-2 rounded-md bg-violet-600 px-4 text-sm font-semibold text-white hover:bg-violet-700">
+          {t("scope.back")}
+        </button>
+      </Card>
+    );
+  }
 
   const loading = companies.loading;
   const usage = overview.data;
@@ -234,6 +257,10 @@ export function PlatformPage() {
                     </div>
                     {c.awaiting_calls > 0 ? <Badge tone="warning">{t("platform.waitingCalls", { count: c.awaiting_calls })}</Badge> : null}
                     <span className={`whitespace-nowrap text-sm font-semibold tabular-nums ${c.balance <= 0 ? "text-red-600 dark:text-red-400" : "text-foreground"}`}>{formatMoney(c.balance)}</span>
+                    <button type="button" onClick={() => openCompany(c)} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs font-semibold text-foreground transition hover:border-violet-300 hover:bg-violet-50 dark:hover:bg-violet-500/10">
+                      <Eye className="h-3.5 w-3.5" />
+                      {t("scope.open")}
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -259,13 +286,15 @@ export function PlatformPage() {
               ) : (
                 <ul className="divide-y divide-border">
                   {newest.map((c) => (
-                    <li key={c.id} className="flex items-center gap-3 px-5 py-3">
+                    <li key={c.id}>
+                      <button type="button" onClick={() => openCompany(c)} className="flex w-full items-center gap-3 px-5 py-3 text-left transition hover:bg-muted/60" title={t("scope.openCompanyHint")}>
                       <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
                       <span className="min-w-0 flex-1 truncate text-sm text-foreground">{c.name}</span>
                       <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-muted-foreground">
                         <Clock className="h-3 w-3" />
                         {c.created_at ? formatDate(c.created_at) : "—"}
                       </span>
+                      </button>
                     </li>
                   ))}
                 </ul>

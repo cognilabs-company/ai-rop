@@ -3,7 +3,7 @@
 import { FormEvent, KeyboardEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Download, FileText, Headset, Loader2, MessageSquarePlus, Paperclip, Send, Wallet, X } from "lucide-react";
+import { ArrowLeft, Building2, Download, FileText, Headset, Loader2, MessageSquarePlus, Paperclip, Send, Wallet, X } from "lucide-react";
 import { ApiError, apiBlob, billingApi, saveBlob, supportApi } from "@/lib/api/client";
 import { useT } from "@/i18n/use-t";
 import { useFormatters } from "@/i18n/use-formatters";
@@ -12,6 +12,7 @@ import { useApiResource } from "@/hooks/use-api-resource";
 import { useAuthStore } from "@/stores/auth-store";
 import { useBillingStore } from "@/stores/billing-store";
 import { useSessionStore } from "@/stores/session-store";
+import { useScopeStore } from "@/stores/scope-store";
 import { useUiStore } from "@/stores/ui-store";
 import { formatBytes, listOf } from "@/lib/utils/format";
 import type { CompanyBalance, ID, SupportMessage, SupportThread } from "@/types/domain";
@@ -129,6 +130,7 @@ function Inbox({ selectedId }: { selectedId: ID | null }) {
   const { formatDate, formatTime, formatMoney } = useFormatters();
   const accessToken = useAuthStore((state) => state.accessToken);
   const unreadTotal = useBillingStore((state) => state.unread);
+  const enterCompany = useScopeStore((state) => state.enter);
   const [query, setQuery] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -268,6 +270,21 @@ function Inbox({ selectedId }: { selectedId: ID | null }) {
                     <Wallet className="h-3.5 w-3.5 text-muted-foreground" />
                     {formatMoney(current.balance)}
                   </Link>
+                ) : null}
+                {current ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      // Look at what the customer is writing about: their own data, as their admin sees it.
+                      enterCompany({ id: current.company, name: current.company_name ?? `#${current.company}` });
+                      router.push("/dashboard");
+                    }}
+                    className="flex items-center gap-1.5 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+                    title={t("scope.openCompanyHint")}
+                  >
+                    <Building2 className="h-3.5 w-3.5" />
+                    {t("scope.openCompany")}
+                  </button>
                 ) : null}
               </div>
               <ChatPanel key={String(selectedId)} threadId={selectedId} staffView onActivity={loadThreads} />

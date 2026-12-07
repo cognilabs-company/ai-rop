@@ -1091,5 +1091,19 @@
     "newEyebrow": "Ro'yxatdan o'tish",
     "newTitle": "Yangi kompaniyalar",
     "leadsHint": "Barcha vaqt uchun"
+  },
+  "scope": {
+    "pick": "Kompaniyani tanlang",
+    "allCompanies": "Barcha kompaniyalar",
+    "allCompaniesHint": "Platforma ko'rinishi",
+    "search": "Kompaniya, admin yoki telefon",
+    "nothing": "Hech narsa topilmadi",
+    "awaiting": "To'lov kutayotgan qo'ng'iroqlar",
+    "banner": "Siz «{name}» kompaniyasini superadmin sifatida ko'ryapsiz: hamma narsa shu kompaniya adminiga qanday ko'rinsa, shunday. O'zgarishlar shu kompaniyada saqlanadi.",
+    "back": "Platformaga qaytish",
+    "open": "Ko'rish",
+    "openCompany": "Kompaniyani ochish",
+    "openCompanyHint": "Shu kompaniyaning lidlari, qo'ng'iroqlari va sozlamalarini uning admini kabi ko'rish",
+    "platformWhileScoped": "Hozir bitta kompaniya ichidasiz. Platforma ko'rsatkichlarini ko'rish uchun platforma ko'rinishiga qayting."
   }
 }

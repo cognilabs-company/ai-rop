@@ -9,7 +9,7 @@ import { useT } from "@/i18n/use-t";
 import { useFormatters } from "@/i18n/use-formatters";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { useDebounced } from "@/hooks/use-debounced";
-import { useSessionStore } from "@/stores/session-store";
+import { useSessionStore, useViewRole } from "@/stores/session-store";
 import { useBillingStore } from "@/stores/billing-store";
 import { useUiStore } from "@/stores/ui-store";
 import { useAuthStore } from "@/stores/auth-store";
@@ -62,27 +62,29 @@ export function BillingPage() {
   const router = useRouter();
   const { formatMoney } = useFormatters();
   const user = useSessionStore((state) => state.user);
+  // A superadmin inside a company sees that company's balance as its admin would.
+  const viewRole = useViewRole();
   const { wallet, loadWallet } = useBillingStore();
   const [tab, setTab] = useState("transactions");
   const [walletLoading, setWalletLoading] = useState(!wallet);
 
   // Superadmins have no wallet of their own; their view is the companies list.
   useEffect(() => {
-    if (user?.role === "superadmin") router.replace("/billing/companies");
-  }, [router, user?.role]);
+    if (viewRole === "superadmin") router.replace("/billing/companies");
+  }, [router, viewRole]);
 
   useEffect(() => {
-    if (!user || user.role === "superadmin") return;
+    if (!user || viewRole === "superadmin") return;
     let alive = true;
     void loadWallet().finally(() => alive && setWalletLoading(false));
     return () => {
       alive = false;
     };
-  }, [loadWallet, user]);
+  }, [loadWallet, user, viewRole]);
 
   if (!user) return <LoadingState />;
-  if (user.role === "superadmin") return <LoadingState />;
-  const isAdmin = user.role === "admin";
+  if (viewRole === "superadmin") return <LoadingState />;
+  const isAdmin = viewRole === "admin";
   const awaiting = wallet?.awaiting_payment;
 
   return (

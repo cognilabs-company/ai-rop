@@ -1091,5 +1091,19 @@
     "newEyebrow": "Sign-ups",
     "newTitle": "New companies",
     "leadsHint": "All time"
+  },
+  "scope": {
+    "pick": "Choose a company",
+    "allCompanies": "All companies",
+    "allCompaniesHint": "Platform view",
+    "search": "Company, admin or phone",
+    "nothing": "Nothing found",
+    "awaiting": "Calls awaiting payment",
+    "banner": "You are viewing “{name}” as superadmin — exactly what its admin sees. Changes are saved to this company.",
+    "back": "Back to platform",
+    "open": "Open",
+    "openCompany": "Open company",
+    "openCompanyHint": "See this company's leads, calls and settings as its admin does",
+    "platformWhileScoped": "You are inside one company. Go back to the platform view to see platform-wide figures."
   }
 }

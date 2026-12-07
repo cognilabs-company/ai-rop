@@ -6,7 +6,7 @@ import { AlertTriangle, CheckCircle2, ChevronDown, FileUp, GraduationCap, Loader
 import { ApiError, scriptsApi } from "@/lib/api/client";
 import { useT } from "@/i18n/use-t";
 import { useFormatters } from "@/i18n/use-formatters";
-import { useSessionStore } from "@/stores/session-store";
+import { useViewRole } from "@/stores/session-store";
 import { useBillingStore } from "@/stores/billing-store";
 import { useUiStore } from "@/stores/ui-store";
 import { SCRIPT_STAGES, type ID, type SalesScript, type ScriptState, type ScriptStep } from "@/types/domain";
@@ -31,8 +31,8 @@ export function ScriptPage() {
   const t = useT();
   const toast = useUiStore((state) => state.toast);
   const loadWallet = useBillingStore((state) => state.loadWallet);
-  const role = useSessionStore((state) => state.user?.role);
-  const isAdmin = role === "admin";
+  // A superadmin inside a company manages its script like the company admin.
+  const isAdmin = useViewRole() === "admin";
   const [state, setState] = useState<ScriptState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [training, setTraining] = useState(false);

@@ -2,7 +2,8 @@
 
 import { create } from "zustand";
 import { usersApi } from "@/lib/api/client";
-import type { User } from "@/types/domain";
+import type { User, UserRole } from "@/types/domain";
+import { useScopeStore } from "./scope-store";
 
 type SessionState = {
   user: User | null;
@@ -41,4 +42,16 @@ export function useIsAdmin() {
   const user = useSessionStore((state) => state.user);
   if (!user) return false;
   return user.role !== "operator";
+}
+
+/**
+ * The role the UI should behave as. A superadmin who has entered a company
+ * works it exactly like that company's admin; without one they get the
+ * platform view. The real role still decides platform-only items.
+ */
+export function useViewRole(): UserRole | null {
+  const role = useSessionStore((state) => (state.user?.role ?? null) as UserRole | null);
+  const scoped = useScopeStore((state) => state.company !== null);
+  if (role === "superadmin" && scoped) return "admin";
+  return role;
 }

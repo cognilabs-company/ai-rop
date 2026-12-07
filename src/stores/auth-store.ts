@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { ApiError, authApi } from "@/lib/api/client";
 import { setAuthBridge } from "@/lib/api/auth-bridge";
+import { useScopeStore } from "./scope-store";
 
 type AuthState = {
   accessToken: string | null;
@@ -31,6 +32,8 @@ export const useAuthStore = create<AuthState>()(
         set({ status: "loading", error: null });
         try {
           const tokens = await authApi.login({ username, password });
+          // A new sign-in never inherits a superadmin's "view as company".
+          useScopeStore.getState().leave();
           set({ accessToken: tokens.access, refreshToken: tokens.refresh, status: "authenticated", error: null, forbidden: null });
         } catch (error) {
           set({ status: "error", error: authErrorKey(error) });
@@ -55,8 +58,14 @@ export const useAuthStore = create<AuthState>()(
           return null;
         }
       },
-      setTokens: (tokens) => set({ accessToken: tokens.access, refreshToken: tokens.refresh, status: "authenticated", error: null, forbidden: null }),
-      logout: () => set({ accessToken: null, refreshToken: null, status: "idle", error: null, forbidden: null }),
+      setTokens: (tokens) => {
+        useScopeStore.getState().leave();
+        set({ accessToken: tokens.access, refreshToken: tokens.refresh, status: "authenticated", error: null, forbidden: null });
+      },
+      logout: () => {
+        useScopeStore.getState().leave();
+        set({ accessToken: null, refreshToken: null, status: "idle", error: null, forbidden: null });
+      },
     }),
     {
       name: "ai-rop-auth",

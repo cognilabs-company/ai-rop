@@ -10,7 +10,7 @@ import { useFormatters } from "@/i18n/use-formatters";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { useAuthStore } from "@/stores/auth-store";
 import { useBillingStore } from "@/stores/billing-store";
-import { useSessionStore } from "@/stores/session-store";
+import { useSessionStore, useViewRole } from "@/stores/session-store";
 import { useUiStore } from "@/stores/ui-store";
 import { finiteNumber, formatAmount, formatBytes, listOf } from "@/lib/utils/format";
 import { UPLOAD_ACTIVE_STATUSES, UPLOAD_FILE_STATUSES, type ID, type UploadBatch, type UploadFile, type User } from "@/types/domain";
@@ -67,6 +67,7 @@ export function UploadsPage() {
   const router = useRouter();
   const { formatDate } = useFormatters();
   const user = useSessionStore((state) => state.user);
+  const viewRole = useViewRole();
   const batches = useApiResource<UploadBatch>(uploadsApi.list, []);
   const [live, setLive] = useState<UploadBatch[] | null>(null);
   const rows = live ?? batches.data;
@@ -95,7 +96,7 @@ export function UploadsPage() {
   return (
     <>
       <PageHeader title={t("uploads.title")} description={t("uploads.description")} />
-      {user && user.role !== "superadmin" ? <UploadForm onUploaded={(batch) => router.push(`/uploads/${batch.id}`)} /> : null}
+      {user && viewRole !== "superadmin" ? <UploadForm onUploaded={(batch) => router.push(`/uploads/${batch.id}`)} /> : null}
       <Card className="mt-6">
         <CardHeader title={t("uploads.batches")} action={anyActive ? <LiveDot /> : undefined} />
         {batches.loading ? (
@@ -163,8 +164,7 @@ function LiveDot() {
 function UploadForm({ onUploaded }: { onUploaded: (batch: UploadBatch) => void }) {
   const t = useT();
   const toast = useUiStore((state) => state.toast);
-  const user = useSessionStore((state) => state.user);
-  const isAdmin = user?.role === "admin";
+  const isAdmin = useViewRole() === "admin";
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const [file, setFile] = useState<File | null>(null);
